@@ -1,14 +1,15 @@
 // AI 봇 — /질문 으로 물어보면 AI가 대답해요. 쓰는 동안 채팅방에 "AI로 답을 쓰는 중"이 보여요
-// 고를 수 있는 AI: Claude(Anthropic) · GPT(OpenAI) · Gemini(Google) — .env 의 AI_PROVIDER 로 골라요
+// 고를 수 있는 AI: GPT(OpenAI) · Gemini(Google) — .env 의 AI_PROVIDER 로 골라요
 // 켜기: npm install → .env 에 LUDAM_TOKEN · AI_PROVIDER · AI_API_KEY 넣기 → npm start
 // AI 열쇠는 각 회사 콘솔에서 받아요. 쓴 만큼 요금이 나올 수 있어요
 const { Client } = require("ludamtalk");
 
 const bot = new Client({ token: process.env.LUDAM_TOKEN });
-const PROVIDER = (process.env.AI_PROVIDER || "anthropic").toLowerCase();
+const PROVIDER = (process.env.AI_PROVIDER || "openai").toLowerCase();
 const KEY = process.env.AI_API_KEY || "";
 // 모델 이름은 각 회사 문서에서 최신 것으로 바꿔 쓰세요
-const MODEL = process.env.AI_MODEL || { anthropic: "claude-haiku-5-5", openai: "gpt-4o-mini", gemini: "gemini-2.5-flash" }[PROVIDER];
+const MODEL = process.env.AI_MODEL || { openai: "gpt-4o-mini", gemini: "gemini-2.5-flash" }[PROVIDER];
+if (!MODEL) { console.log("[설정] AI_PROVIDER 는 openai 또는 gemini 로 넣어 주세요"); process.exit(1); }
 const SYSTEM = "너는 루담톡 온라인채팅방의 친절한 도우미야. 한국어로 짧고 쉽게(5문장 안으로) 대답해. 모르는 건 모른다고 해. 개인정보는 묻지 마.";
 
 // 방마다 최근 대화 10개만 기억해요 (프로그램을 끄면 지워져요)
@@ -32,22 +33,14 @@ async function ask(room, question) {
     });
     const j = await r.json();
     out = j.choices?.[0]?.message?.content;
-  } else if (PROVIDER === "gemini") {
-    r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent`, {
+  } else {
+    r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(MODEL)}:generateContent`, {
       method: "POST", signal,
       headers: { "content-type": "application/json", "x-goog-api-key": KEY },
       body: JSON.stringify({ systemInstruction: { parts: [{ text: SYSTEM }] }, contents: hist.map((m) => ({ role: m.role === "assistant" ? "model" : "user", parts: [{ text: m.text }] })) }),
     });
     const j = await r.json();
     out = j.candidates?.[0]?.content?.parts?.map((p) => p.text).join("");
-  } else {
-    r = await fetch("https://api.anthropic.com/v1/messages", {
-      method: "POST", signal,
-      headers: { "content-type": "application/json", "x-api-key": KEY, "anthropic-version": "2023-06-01" },
-      body: JSON.stringify({ model: MODEL, max_tokens: 700, system: SYSTEM, messages: hist.map((m) => ({ role: m.role, content: m.text })) }),
-    });
-    const j = await r.json();
-    out = (j.content || []).filter((b) => b.type === "text").map((b) => b.text).join("");
   }
   if (!r.ok || !out) throw new Error(`AI 대답 실패 (${r.status})`);
   remember(room, "assistant", out);

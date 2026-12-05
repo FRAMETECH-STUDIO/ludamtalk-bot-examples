@@ -14,7 +14,7 @@
 | --- | --- | --- | --- | --- |
 | 인사 봇 | `/안녕` `/주사위` `/골라` `/시간` `/소개` | 없음 | [js/hello-bot](js/hello-bot) | [python/hello_bot.py](python/hello_bot.py) |
 | 보안 봇 | 나쁜 말 지우기 · 도배하면 잠깐 말 막기 · 멘션 폭탄 지우기 · 새 계정 알림 · `/잠그기` `/풀기` | 모든 메시지 + 관리 | [js/security-bot](js/security-bot) | [python/security_bot.py](python/security_bot.py) |
-| AI 봇 | `/질문` 에 Claude · GPT · Gemini 가 대답 ("AI로 답을 쓰는 중" 표시 + AI 표시) | 없음 | [js/ai-bot](js/ai-bot) | [python/ai_bot.py](python/ai_bot.py) |
+| AI 봇 | `/질문` 에 GPT · Gemini 가 대답 ("AI로 답을 쓰는 중" 표시 + AI 표시) | 없음 | [js/ai-bot](js/ai-bot) | [python/ai_bot.py](python/ai_bot.py) |
 | 대시보드 | "루담으로 로그인" (OAuth + PKCE) 으로 내가 방장인 방 보기 | 없음 | [js/dashboard](js/dashboard) | — |
 
 ## 시작하기 (JavaScript)

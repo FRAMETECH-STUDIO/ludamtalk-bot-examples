@@ -1,5 +1,5 @@
 # AI 봇 (파이썬) — /질문 으로 물어보면 AI가 대답해요. 쓰는 동안 "AI로 답을 쓰는 중"이 보여요
-# 고를 수 있는 AI: anthropic(Claude) · openai(GPT) · gemini — AI_PROVIDER 환경 변수로 골라요
+# 고를 수 있는 AI: openai(GPT) · gemini — AI_PROVIDER 환경 변수로 골라요
 # 켜기: pip install ludamtalk → LUDAM_TOKEN · AI_PROVIDER · AI_API_KEY 환경 변수 → python ai_bot.py
 # 추가 설치 없이 파이썬 기본 도구(urllib)로 AI를 불러요. AI는 쓴 만큼 요금이 나올 수 있어요
 import asyncio
@@ -11,10 +11,12 @@ import urllib.request
 import ludamtalk as ludam
 
 bot = ludam.Bot(token=os.environ.get("LUDAM_TOKEN", ""))
-PROVIDER = os.environ.get("AI_PROVIDER", "anthropic").lower()
+PROVIDER = os.environ.get("AI_PROVIDER", "openai").lower()
 KEY = os.environ.get("AI_API_KEY", "")
 # 모델 이름은 각 회사 문서에서 최신 것으로 바꿔 쓰세요
-MODEL = os.environ.get("AI_MODEL") or {"anthropic": "claude-haiku-5-5", "openai": "gpt-4o-mini", "gemini": "gemini-2.5-flash"}.get(PROVIDER, "")
+MODEL = os.environ.get("AI_MODEL") or {"openai": "gpt-4o-mini", "gemini": "gemini-2.5-flash"}.get(PROVIDER, "")
+if PROVIDER not in ("openai", "gemini") or not MODEL:
+    raise SystemExit("[설정] AI_PROVIDER 는 openai 또는 gemini 로 넣어 주세요")
 SYSTEM = "너는 루담톡 온라인채팅방의 친절한 도우미야. 한국어로 짧고 쉽게(5문장 안으로) 대답해. 모르는 건 모른다고 해. 개인정보는 묻지 마."
 memory = {}  # 방 → 최근 대화 10개
 
@@ -30,15 +32,11 @@ def call_ai(hist):
         j = post("https://api.openai.com/v1/chat/completions", {"authorization": f"Bearer {KEY}"},
                  {"model": MODEL, "max_tokens": 700, "messages": [{"role": "system", "content": SYSTEM}] + [{"role": m["role"], "content": m["text"]} for m in hist]})
         return j["choices"][0]["message"]["content"]
-    if PROVIDER == "gemini":
-        if not re.fullmatch(r"[A-Za-z0-9._-]+", MODEL):
-            raise ValueError("모델 이름을 확인해 주세요")
-        j = post(f"https://generativelanguage.googleapis.com/v1beta/models/{MODEL}:generateContent", {"x-goog-api-key": KEY},
-                 {"systemInstruction": {"parts": [{"text": SYSTEM}]}, "contents": [{"role": "model" if m["role"] == "assistant" else "user", "parts": [{"text": m["text"]}]} for m in hist]})
-        return "".join(p.get("text", "") for p in j["candidates"][0]["content"]["parts"])
-    j = post("https://api.anthropic.com/v1/messages", {"x-api-key": KEY, "anthropic-version": "2023-06-01"},
-             {"model": MODEL, "max_tokens": 700, "system": SYSTEM, "messages": [{"role": m["role"], "content": m["text"]} for m in hist]})
-    return "".join(b.get("text", "") for b in j.get("content", []) if b.get("type") == "text")
+    if not re.fullmatch(r"[A-Za-z0-9._-]+", MODEL):
+        raise ValueError("모델 이름을 확인해 주세요")
+    j = post(f"https://generativelanguage.googleapis.com/v1beta/models/{MODEL}:generateContent", {"x-goog-api-key": KEY},
+             {"systemInstruction": {"parts": [{"text": SYSTEM}]}, "contents": [{"role": "model" if m["role"] == "assistant" else "user", "parts": [{"text": m["text"]}]} for m in hist]})
+    return "".join(p.get("text", "") for p in j["candidates"][0]["content"]["parts"])
 
 
 @bot.event
